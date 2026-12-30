@@ -51,6 +51,8 @@ header.top p{margin:0;color:var(--muted);flex-basis:100%}
 svg.wheel{width:min(100%,520px);height:auto}
 .seg{cursor:pointer}
 .seg path{stroke:var(--paper);stroke-width:2;transition:opacity .15s}
+.seg path.hit{fill:transparent;stroke:none}
+@media (max-width:560px){.panel{padding:12px}.wrap{padding:16px 10px 56px}}
 .seg:hover path,.seg:focus-visible path{opacity:.75}
 .seg text{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;fill:#fff;
   font-size:15px;font-weight:700;pointer-events:none}
@@ -338,19 +340,49 @@ function buildWheel(){
     const [tx,ty]=polar(cx,cy,(r1+r2)/2+8,mid);
     const [dx,dy]=polar(cx,cy,(r1+r2)/2-16,mid);
     const cls="seg"+(i===selected?" sel":"")+(i===nowIdx?" now":"");
+    /* 当たり判定は見た目より広く: 内側108・外側258・角度±3度まで広げた透明パス。
+       実際の選択は svg 全体のクリック座標から角度で決めるので、重なりで隣を誤選択しない */
+    const hr1=108,hr2=258,ha0=i*15-3,ha1=(i+1)*15+3;
+    const [hx0,hy0]=polar(cx,cy,hr2,ha0),[hx1,hy1]=polar(cx,cy,hr2,ha1);
+    const [hx2,hy2]=polar(cx,cy,hr1,ha1),[hx3,hy3]=polar(cx,cy,hr1,ha0);
     html+='<g class="'+cls+'" data-i="'+i+'" tabindex="0" role="button" aria-label="'+s.n+' '+s.m+'月'+s.d+'日ごろ">'
       +'<path d="M'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+r2+' '+r2+' 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1)
       +' L'+x2.toFixed(1)+' '+y2.toFixed(1)+' A'+r1+' '+r1+' 0 0 0 '+x3.toFixed(1)+' '+y3.toFixed(1)+' Z" fill="'+SEASON_COLOR[s.s]+'"/>'
+      +'<path class="hit" d="M'+hx0.toFixed(1)+' '+hy0.toFixed(1)+' A'+hr2+' '+hr2+' 0 0 1 '+hx1.toFixed(1)+' '+hy1.toFixed(1)
+      +' L'+hx2.toFixed(1)+' '+hy2.toFixed(1)+' A'+hr1+' '+hr1+' 0 0 0 '+hx3.toFixed(1)+' '+hy3.toFixed(1)+' Z"/>'
       +'<text x="'+tx.toFixed(1)+'" y="'+(ty+5).toFixed(1)+'" text-anchor="middle">'+s.n+'</text>'
       +'<text class="dt" x="'+dx.toFixed(1)+'" y="'+(dy+4).toFixed(1)+'" text-anchor="middle">'+s.m+'/'+s.d+'</text></g>';
   }
   svg.innerHTML=html;
   svg.querySelectorAll(".seg").forEach(g=>{
-    g.addEventListener("click",()=>select(+g.dataset.i));
     g.addEventListener("keydown",e=>{
       if(e.key==="Enter"||e.key===" "){e.preventDefault();select(+g.dataset.i);}
     });
   });
+}
+/* クリック座標→節気index。輪の内側90〜外側265（viewBox単位）の範囲だけ受ける */
+function sekkiIndexAtPoint(x,y){
+  const dx=x-260,dy=y-260,r=Math.hypot(dx,dy);
+  if(r<90||r>265)return -1;
+  const deg=(Math.atan2(dy,dx)*180/Math.PI+90+360)%360;
+  return Math.floor(deg/15)%24;
+}
+$("wheel").addEventListener("click",e=>{
+  const rect=e.currentTarget.getBoundingClientRect();
+  if(!rect.width)return;
+  const x=(e.clientX-rect.left)/rect.width*520;
+  const y=(e.clientY-rect.top)/rect.height*520;
+  const i=sekkiIndexAtPoint(x,y);
+  if(i>=0)select(i);
+});
+/* 旬の買い物メモ: 選んだ節気から3つ分の旬の味を買い物リストに */
+function shoppingMemo(idx){
+  const lines=["旬の買い物メモ（節気帖）"];
+  for(let k=0;k<3;k++){
+    const s=SEKKI[(idx+k)%24];
+    lines.push(s.n+"（"+s.m+"/"+s.d+"ごろ）: "+s.food.split("・").join("、"));
+  }
+  return lines.join("\n");
 }
 function select(i){selected=i;buildWheel();renderDetail();renderTable();}
 function renderDetail(){
@@ -364,9 +396,16 @@ function renderDetail(){
     +'<dt>旬の味</dt><dd>'+s.food+'</dd>'
     +'<dt>花・景色</dt><dd>'+s.flower+'</dd></dl>'
     +'<div class="row"><button type="button" id="prevBtn">← '+prev.n+'</button>'
-    +'<button type="button" id="nextBtn">'+next.n+' →</button></div>';
+    +'<button type="button" id="nextBtn">'+next.n+' →</button>'
+    +'<button type="button" id="memoBtn">旬の買い物メモをコピー</button></div>'
+    +'<p class="note">買い物メモには、この節気から3つ分の旬の味が入ります。</p>';
   $("prevBtn").addEventListener("click",()=>select((selected+23)%24));
   $("nextBtn").addEventListener("click",()=>select((selected+1)%24));
+  $("memoBtn").addEventListener("click",async()=>{
+    try{await navigator.clipboard.writeText(shoppingMemo(selected));
+      toast("旬の買い物メモをコピーしました");}
+    catch(e){toast("コピーできませんでした");}
+  });
 }
 function renderStamps(){
   $("stamps").innerHTML=SEKKI.map((s,i)=>
