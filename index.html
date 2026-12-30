@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>節気帖 — Sekki-chō</title>
+<meta name="description" content="二十四節気の輪を回して季節の移ろいを眺める帖。今日の節気、次の節気までの日数、順番当てクイズと24のスタンプ収集、今日の一題と連続記録つき。">
+<meta name="theme-color" content="#f4ecd9">
+<style>
+:root{
+  --paper:#f4ecd9; --paper2:#efe3c8; --ink:#2b2620; --muted:#6b5f4c;
+  --ai:#274b73; --shu:#b3402e; --kin:#a87b1f;
+  --spring:#5d8a4a; --summer:#2e7d8c; --autumn:#b46a28; --winter:#4a5f8a;
+  --card:#fbf6e9; --line:#d8c9a3; --focus:#b3402e;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;line-height:1.65}
+h1,h2,h3,.mincho{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif}
+a{color:var(--ai)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:4px}
+.skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:var(--paper);
+  padding:14px 20px;min-height:48px;z-index:10}
+.skip:focus{left:8px;top:8px}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 64px}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 18px;
+  border-bottom:3px double var(--ink);padding-bottom:12px}
+header.top h1{font-size:2.2rem;margin:0;letter-spacing:.12em}
+header.top .en{color:var(--muted);letter-spacing:.18em;font-size:.8rem}
+header.top p{margin:0;color:var(--muted);flex-basis:100%}
+.rank{margin-left:auto;text-align:right}
+.rank .rname{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:1.25rem;color:var(--shu)}
+.rank .rsub{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.today{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;
+  padding:14px 18px;margin:18px 0}
+.today .big{font-size:1.6rem}
+.today .big b{color:var(--shu)}
+.today .sub{color:var(--muted);font-variant-numeric:tabular-nums}
+.yearbar{flex:1 1 220px;height:10px;background:var(--paper2);border:1px solid var(--line);
+  border-radius:5px;overflow:hidden}
+.yearbar i{display:block;height:100%;background:linear-gradient(90deg,var(--spring),var(--summer),var(--autumn),var(--winter))}
+.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:820px){.layout{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel h2{margin:0 0 10px;font-size:1.25rem;letter-spacing:.08em}
+.wheelbox{text-align:center}
+svg.wheel{width:min(100%,520px);height:auto}
+.seg{cursor:pointer}
+.seg path{stroke:var(--paper);stroke-width:2;transition:opacity .15s}
+.seg:hover path,.seg:focus-visible path{opacity:.75}
+.seg text{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;fill:#fff;
+  font-size:15px;font-weight:700;pointer-events:none}
+.seg .dt{font-size:10.5px;font-weight:400;opacity:.92}
+.seg.sel path{stroke:var(--ink);stroke-width:3}
+.seg.now path{stroke:var(--shu);stroke-width:4}
+.legend{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;color:var(--muted);font-size:.9rem}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:5px}
+.detail .dname{font-size:2rem;margin:0}
+.detail .dname .read{font-size:1rem;color:var(--muted);margin-left:10px}
+.detail .ddate{color:var(--shu);font-weight:700;font-variant-numeric:tabular-nums}
+.detail dl{display:grid;grid-template-columns:5.5em 1fr;gap:4px 12px;margin:12px 0}
+.detail dt{color:var(--muted)}
+.detail dd{margin:0}
+.stamp{display:inline-block;border:2px solid var(--shu);color:var(--shu);border-radius:6px;
+  padding:1px 8px;font-weight:700;transform:rotate(-3deg);margin-left:10px;font-size:.85rem}
+.stamp.none{border-color:var(--line);color:var(--muted);transform:none}
+button{font:inherit;min-height:48px;padding:10px 18px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--ink);background:var(--card);color:var(--ink);
+  transition:background .15s,color .15s;touch-action:manipulation}
+button:hover{background:var(--paper2)}
+button.primary{background:var(--ai);border-color:var(--ai);color:#fff;font-weight:700}
+button.primary:hover{background:#1d3a5a}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.quiz-q{font-size:1.15rem;margin:8px 0 14px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:480px){.choices{grid-template-columns:1fr}}
+.choices button{text-align:left;font-size:1.05rem}
+.choices button.ok{background:#dcebd2;border-color:var(--spring);font-weight:700}
+.choices button.ng{background:#f3d9d2;border-color:var(--shu)}
+.feedback{min-height:1.7em;margin:12px 0 0;font-weight:700}
+.stats{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:10px}
+.stats b{color:var(--ink)}
+.stamps{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:10px}
+@media (max-width:560px){.stamps{grid-template-columns:repeat(4,1fr)}}
+.stamps .s{border:1px dashed var(--line);border-radius:8px;text-align:center;
+  padding:8px 2px;color:var(--muted);font-size:.92rem;min-height:48px;
+  display:flex;align-items:center;justify-content:center}
+.stamps .s.got{border:2px solid var(--shu);color:var(--shu);font-weight:700;
+  background:#faf0e6}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+tr.now td{background:#f7ead0;font-weight:700}
+tr.sel td{background:#eef2e4}
+tbody tr{cursor:pointer}
+.season-tag{display:inline-block;border-radius:4px;color:#fff;padding:0 8px;font-size:.82rem;font-weight:700}
+input[type="search"]{font:inherit;font-size:16px;min-height:48px;padding:10px 14px;
+  border:1px solid var(--line);border-radius:10px;background:#fff;width:min(100%,320px)}
+footer{margin-top:36px;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);
+  display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+footer a{display:inline-flex;align-items:center;min-height:48px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:var(--paper);padding:12px 22px;border-radius:10px;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:20;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.note{color:var(--muted);font-size:.9rem}
+section{margin-top:22px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へ跳ぶ</a>
+<div class="wrap">
+<header class="top">
+  <h1>節気帖</h1><span class="en">SEKKI-CHŌ — 24 SOLAR TERMS</span>
+  <div class="rank"><div class="rname" id="rankName">暦の見習い</div>
+  <div class="rsub" id="rankSub">スタンプ 0 / 24</div></div>
+  <p>一年を24に分けた季節の目盛り「二十四節気」の輪を回して眺める帖。クイズに答えて24のスタンプを集めよう。</p>
+</header>
+
+<div class="today" id="todayBox" aria-live="polite"></div>
+
+<main id="main" class="layout">
+  <div class="panel wheelbox">
+    <h2>節気の輪</h2>
+    <svg class="wheel" id="wheel" viewBox="0 0 520 520" role="group" aria-label="二十四節気の円環。節気を選ぶと詳しく表示します"></svg>
+    <div class="legend">
+      <span><i style="background:var(--spring)"></i>春</span>
+      <span><i style="background:var(--summer)"></i>夏</span>
+      <span><i style="background:var(--autumn)"></i>秋</span>
+      <span><i style="background:var(--winter)"></i>冬</span>
+      <span>赤枠＝いまの節気</span>
+    </div>
+    <p class="note">日付は平年の目安です（年により1日ほど前後します）。</p>
+  </div>
+
+  <div>
+    <div class="panel detail" id="detail" aria-live="polite"></div>
+
+    <section class="panel" aria-labelledby="quizH">
+      <h2 id="quizH">節気クイズ</h2>
+      <div class="row">
+        <button class="primary" id="quizStart" type="button">10問に挑む</button>
+        <button id="dailyBtn" type="button">今日の一題</button>
+      </div>
+      <div id="quizBox"></div>
+      <div class="stats" id="quizStats"></div>
+    </section>
+  </div>
+</main>
+
+<section class="panel" aria-labelledby="stampH">
+  <h2 id="stampH">スタンプ帖 <span class="note">クイズで正解した節気に朱の印が入ります</span></h2>
+  <div class="stamps" id="stamps"></div>
+</section>
+
+<section class="panel" aria-labelledby="listH">
+  <h2 id="listH">二十四節気の一覧</h2>
+  <div class="row" style="margin-bottom:10px">
+    <label for="search">探す</label>
+    <input type="search" id="search" placeholder="例: 啓蟄、さくら、冬" autocomplete="off">
+    <span class="note" id="listCount"></span>
+  </div>
+  <div style="overflow-x:auto">
+  <table>
+    <thead><tr><th>節気</th><th>読み</th><th>目安</th><th>季節</th><th>意味</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  </div>
+</section>
+
+<footer>
+  <a href="https://studysaltmuse.github.io/">← 工房ハブへ戻る</a>
+  <button id="copyBtn" type="button">記録をコピー</button>
+  <button id="eraseBtn" type="button">記録を消す</button>
+  <span class="note">記録はこの端末のブラウザにだけ保存されます。</span>
+</footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* 二十四節気（立春から）。m/d は平年の目安。 */
+const SEKKI=[
+ {n:"立春",r:"りっしゅん",m:2,d:3,s:"春",mean:"春の始まり。暦の上ではこの日から春",food:"福豆・恵方巻",flower:"梅"},
+ {n:"雨水",r:"うすい",m:2,d:18,s:"春",mean:"雪が雨に変わり、氷が解け始める",food:"春キャベツ",flower:"菜の花"},
+ {n:"啓蟄",r:"けいちつ",m:3,d:5,s:"春",mean:"冬ごもりの虫が土から出てくる",food:"ふきのとう",flower:"桃"},
+ {n:"春分",r:"しゅんぶん",m:3,d:20,s:"春",mean:"昼と夜の長さがほぼ等しくなる",food:"ぼたもち",flower:"桜"},
+ {n:"清明",r:"せいめい",m:4,d:4,s:"春",mean:"万物が清らかに明るく見える",food:"たけのこ",flower:"チューリップ"},
+ {n:"穀雨",r:"こくう",m:4,d:20,s:"春",mean:"穀物を育てる恵みの雨が降る",food:"新茶の走り",flower:"藤"},
+ {n:"立夏",r:"りっか",m:5,d:5,s:"夏",mean:"夏の始まり。野山に緑が満ちる",food:"柏餅",flower:"菖蒲"},
+ {n:"小満",r:"しょうまん",m:5,d:21,s:"夏",mean:"草木が茂り、万物が満ちていく",food:"そら豆",flower:"芍薬"},
+ {n:"芒種",r:"ぼうしゅ",m:6,d:5,s:"夏",mean:"芒（のぎ）のある穀物の種をまく頃",food:"梅仕事",flower:"紫陽花"},
+ {n:"夏至",r:"げし",m:6,d:21,s:"夏",mean:"一年で昼が最も長い",food:"半夏生の蛸",flower:"半夏生"},
+ {n:"小暑",r:"しょうしょ",m:7,d:7,s:"夏",mean:"暑さが本格的になり始める",food:"そうめん",flower:"蓮"},
+ {n:"大暑",r:"たいしょ",m:7,d:22,s:"夏",mean:"一年で最も暑い頃",food:"鰻・かき氷",flower:"向日葵"},
+ {n:"立秋",r:"りっしゅう",m:8,d:7,s:"秋",mean:"秋の始まり。暑さの中に涼風が混じる",food:"梨",flower:"朝顔"},
+ {n:"処暑",r:"しょしょ",m:8,d:23,s:"秋",mean:"暑さが収まり始める",food:"無花果",flower:"木槿"},
+ {n:"白露",r:"はくろ",m:9,d:7,s:"秋",mean:"草に白い露が宿る",food:"秋刀魚",flower:"萩"},
+ {n:"秋分",r:"しゅうぶん",m:9,d:23,s:"秋",mean:"昼と夜の長さがほぼ等しくなる",food:"おはぎ",flower:"彼岸花"},
+ {n:"寒露",r:"かんろ",m:10,d:8,s:"秋",mean:"露が冷たく感じられる",food:"栗・柿",flower:"秋桜"},
+ {n:"霜降",r:"そうこう",m:10,d:23,s:"秋",mean:"朝霜が降り始める",food:"さつまいも",flower:"菊"},
+ {n:"立冬",r:"りっとう",m:11,d:7,s:"冬",mean:"冬の始まり。木枯らしが吹く",food:"鍋物",flower:"山茶花"},
+ {n:"小雪",r:"しょうせつ",m:11,d:22,s:"冬",mean:"わずかに雪が降り始める",food:"みかん",flower:"水仙"},
+ {n:"大雪",r:"たいせつ",m:12,d:7,s:"冬",mean:"雪が本格的に降り積もる",food:"白菜・大根",flower:"椿"},
+ {n:"冬至",r:"とうじ",m:12,d:21,s:"冬",mean:"一年で昼が最も短い。柚子湯と南瓜",food:"南瓜・柚子",flower:"柚子"},
+ {n:"小寒",r:"しょうかん",m:1,d:5,s:"冬",mean:"寒さが厳しくなり始める「寒の入り」",food:"七草粥",flower:"蝋梅"},
+ {n:"大寒",r:"だいかん",m:1,d:20,s:"冬",mean:"一年で最も寒い頃",food:"味噌仕込み",flower:"梅の蕾"}
+];
+const SEASON_COLOR={春:"#5d8a4a",夏:"#2e7d8c",秋:"#b46a28",冬:"#4a5f8a"};
+const RANKS=[[0,"暦の見習い"],[4,"季節の歩き手"],[8,"節気の案内人"],[12,"暦読み"],[18,"季節の番人"],[24,"二十四節気の主"]];
+function rankFor(stamps){let r=RANKS[0][1];for(const[need,name]of RANKS)if(stamps>=need)r=name;return r;}
+/* 日付 → 節気index（立春起点の並び）。1月は小寒・大寒・立春前=大寒として扱う */
+function sekkiIndexForDate(date){
+  /* 立春起点の年に直す: 1月は前年の続きとして +1200 する */
+  const md0=(date.getMonth()+1)*100+date.getDate();
+  const md=md0<203?md0+1200:md0; /* 立春前は前年の続き */
+  let best=21,bestKey=-1; /* 冬至（年の境目） */
+  for(let i=0;i<24;i++){
+    const s=SEKKI[i];
+    const key=(s.m===1?s.m*100+s.d+1200:s.m*100+s.d);
+    if(key<=md&&key>bestKey){best=i;bestKey=key;}
+  }
+  return best;
+}
+function nextSekki(date){
+  const cur=sekkiIndexForDate(date);
+  const nxt=(cur+1)%24, s=SEKKI[nxt];
+  let target=new Date(date.getFullYear(),s.m-1,s.d);
+  const today=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+  if(target<=today) target=new Date(date.getFullYear()+1,s.m-1,s.d);
+  return {index:nxt,days:Math.round((target-today)/86400000)};
+}
+function dateKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function validDateKey(k){
+  if(typeof k!=="string")return false;
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(k); if(!m)return false;
+  const d=new Date(+m[1],+m[2]-1,+m[3]);
+  return d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3];
+}
+function hashSeed(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+/* クイズ1問: type 0=次の節気 1=季節 2=目安の月 */
+function makeQuestion(rng){
+  const type=Math.floor(rng()*3);
+  const idx=Math.floor(rng()*24);
+  const s=SEKKI[idx];
+  if(type===0){
+    const ans=(idx+1)%24;
+    const opts=new Set([ans]);
+    while(opts.size<4)opts.add(Math.floor(rng()*24));
+    return {type,idx,answer:ans,q:"「"+s.n+"」の次に来る節気は？",
+      choices:[...opts].map(i=>({label:SEKKI[i].n,value:i}))};
+  }
+  if(type===1){
+    return {type,idx,answer:s.s,q:"「"+s.n+"（"+s.r+"）」はどの季節の節気？",
+      choices:["春","夏","秋","冬"].map(v=>({label:v,value:v}))};
+  }
+  const opts=new Set([s.m]);
+  while(opts.size<4)opts.add(1+Math.floor(rng()*12));
+  return {type,idx,answer:s.m,q:"「"+s.n+"」の目安は、何月ごろ？",
+    choices:[...opts].sort((a,b)=>a-b).map(v=>({label:v+"月",value:v}))};
+}
+function shuffle(rng,arr){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function sanitizeState(raw,todayK){
+  const st={stamps:[],answered:0,correct:0,best:0,daily:{}};
+  if(!raw||typeof raw!=="object")return st;
+  if(Array.isArray(raw.stamps)){
+    const seen=new Set();
+    for(const v of raw.stamps)if(Number.isInteger(v)&&v>=0&&v<24&&!seen.has(v)){seen.add(v);st.stamps.push(v);}
+  }
+  for(const k of["answered","correct","best"]){
+    const v=raw[k]; if(Number.isInteger(v)&&v>=0&&v<=100000)st[k]=v;
+  }
+  if(st.correct>st.answered)st.correct=st.answered;
+  if(st.best>10)st.best=10;
+  if(raw.daily&&typeof raw.daily==="object"){
+    for(const[k,v]of Object.entries(raw.daily)){
+      if(validDateKey(k)&&k<=todayK&&v&&typeof v==="object"&&typeof v.ok==="boolean")
+        st.daily[k]={ok:v.ok};
+    }
+  }
+  return st;
+}
+function streakOf(daily,today){
+  let streak=0; const d=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+  if(!daily[dateKey(d)])d.setDate(d.getDate()-1);
+  while(daily[dateKey(d)]){streak++;d.setDate(d.getDate()-1);}
+  return streak;
+}
+
+if(typeof document!=="undefined"){
+const LS_KEY="sekki-cho-v1";
+const today=new Date(), todayK=dateKey(today);
+const nowIdx=sekkiIndexForDate(today);
+let state;
+try{state=sanitizeState(JSON.parse(localStorage.getItem(LS_KEY)||"null"),todayK);}
+catch(e){state=sanitizeState(null,todayK);}
+let selected=nowIdx;
+const $=id=>document.getElementById(id);
+let toastTimer=null;
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2600);}
+function save(prev){
+  try{localStorage.setItem(LS_KEY,JSON.stringify(state));return true;}
+  catch(e){state=prev;toast("保存できませんでした。表示を元に戻しました");return false;}
+}
+function snapshot(){return JSON.parse(JSON.stringify(state));}
+
+/* 今日のパネル */
+(function(){
+  const s=SEKKI[nowIdx], nx=nextSekki(today), ns=SEKKI[nx.index];
+  const start=new Date(today.getFullYear(),0,1);
+  const pct=Math.round((today-start)/(365.25*86400000)*100);
+  $("todayBox").innerHTML=
+    '<span class="big">いまは <b>'+s.n+'</b>（'+s.r+'）</span>'+
+    '<span class="sub">'+s.mean+'</span>'+
+    '<span class="sub">次は '+ns.n+' まで あと <b>'+nx.days+'日</b>（'+ns.m+'月'+ns.d+'日ごろ）</span>'+
+    '<span class="yearbar" role="img" aria-label="今年の進み具合 '+pct+'パーセント"><i style="width:'+pct+'%"></i></span>'+
+    '<span class="sub">今年 '+pct+'%</span>';
+})();
+
+/* 輪 */
+function polar(cx,cy,r,deg){const a=(deg-90)*Math.PI/180;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];}
+function buildWheel(){
+  const svg=$("wheel"), cx=260,cy=260,r1=150,r2=248;
+  let html='<circle cx="260" cy="260" r="146" fill="#fbf6e9" stroke="#d8c9a3"/>';
+  html+='<text x="260" y="248" text-anchor="middle" font-size="30" fill="#2b2620" style="font-family:serif;font-weight:700">二十四節気</text>';
+  html+='<text x="260" y="282" text-anchor="middle" font-size="15" fill="#6b5f4c">立春から時計回り</text>';
+  for(let i=0;i<24;i++){
+    const s=SEKKI[i], a0=i*15+0.6, a1=(i+1)*15-0.6, mid=i*15+7.5;
+    const [x0,y0]=polar(cx,cy,r2,a0),[x1,y1]=polar(cx,cy,r2,a1);
+    const [x2,y2]=polar(cx,cy,r1,a1),[x3,y3]=polar(cx,cy,r1,a0);
+    const [tx,ty]=polar(cx,cy,(r1+r2)/2+8,mid);
+    const [dx,dy]=polar(cx,cy,(r1+r2)/2-16,mid);
+    const cls="seg"+(i===selected?" sel":"")+(i===nowIdx?" now":"");
+    html+='<g class="'+cls+'" data-i="'+i+'" tabindex="0" role="button" aria-label="'+s.n+' '+s.m+'月'+s.d+'日ごろ">'
+      +'<path d="M'+x0.toFixed(1)+' '+y0.toFixed(1)+' A'+r2+' '+r2+' 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1)
+      +' L'+x2.toFixed(1)+' '+y2.toFixed(1)+' A'+r1+' '+r1+' 0 0 0 '+x3.toFixed(1)+' '+y3.toFixed(1)+' Z" fill="'+SEASON_COLOR[s.s]+'"/>'
+      +'<text x="'+tx.toFixed(1)+'" y="'+(ty+5).toFixed(1)+'" text-anchor="middle">'+s.n+'</text>'
+      +'<text class="dt" x="'+dx.toFixed(1)+'" y="'+(dy+4).toFixed(1)+'" text-anchor="middle">'+s.m+'/'+s.d+'</text></g>';
+  }
+  svg.innerHTML=html;
+  svg.querySelectorAll(".seg").forEach(g=>{
+    g.addEventListener("click",()=>select(+g.dataset.i));
+    g.addEventListener("keydown",e=>{
+      if(e.key==="Enter"||e.key===" "){e.preventDefault();select(+g.dataset.i);}
+    });
+  });
+}
+function select(i){selected=i;buildWheel();renderDetail();renderTable();}
+function renderDetail(){
+  const s=SEKKI[selected], got=state.stamps.includes(selected);
+  const prev=SEKKI[(selected+23)%24], next=SEKKI[(selected+1)%24];
+  $("detail").innerHTML=
+    '<h2 class="dname">'+s.n+'<span class="read">'+s.r+'</span>'
+    +(got?'<span class="stamp">収集済み</span>':'<span class="stamp none">未収集</span>')+'</h2>'
+    +'<p class="ddate">'+s.m+'月'+s.d+'日ごろ ・ '+s.s+'の節気'+(selected===nowIdx?'（いまの節気）':'')+'</p>'
+    +'<dl><dt>意味</dt><dd>'+s.mean+'</dd>'
+    +'<dt>旬の味</dt><dd>'+s.food+'</dd>'
+    +'<dt>花・景色</dt><dd>'+s.flower+'</dd></dl>'
+    +'<div class="row"><button type="button" id="prevBtn">← '+prev.n+'</button>'
+    +'<button type="button" id="nextBtn">'+next.n+' →</button></div>';
+  $("prevBtn").addEventListener("click",()=>select((selected+23)%24));
+  $("nextBtn").addEventListener("click",()=>select((selected+1)%24));
+}
+function renderStamps(){
+  $("stamps").innerHTML=SEKKI.map((s,i)=>
+    '<div class="s'+(state.stamps.includes(i)?" got":"")+'">'+s.n+'</div>').join("");
+  $("rankName").textContent=rankFor(state.stamps.length);
+  $("rankSub").textContent="スタンプ "+state.stamps.length+" / 24";
+}
+function renderStats(){
+  const rate=state.answered?Math.round(state.correct/state.answered*100):0;
+  const dailyDone=!!state.daily[todayK];
+  $("quizStats").innerHTML=
+    '<span>通算 <b>'+state.correct+' / '+state.answered+'</b> 正解（'+rate+'%）</span>'
+    +'<span>10問の自己ベスト <b>'+state.best+'</b></span>'
+    +'<span>今日の一題 <b>'+(dailyDone?(state.daily[todayK].ok?"正解":"挑戦済み"):"未挑戦")+'</b></span>'
+    +'<span>連続 <b>'+streakOf(state.daily,today)+'日</b></span>';
+  $("dailyBtn").disabled=dailyDone;
+}
+function renderTable(){
+  const q=$("search").value.trim();
+  const rows=SEKKI.map((s,i)=>({s,i})).filter(({s})=>
+    !q||(s.n+s.r+s.s+s.mean+s.food+s.flower).includes(q));
+  $("tbody").innerHTML=rows.map(({s,i})=>
+    '<tr data-i="'+i+'" class="'+(i===nowIdx?"now":"")+(i===selected?" sel":"")+'">'
+    +'<td><b>'+s.n+'</b>'+(state.stamps.includes(i)?' <span aria-label="収集済み">印</span>':'')+'</td>'
+    +'<td>'+s.r+'</td><td>'+s.m+'月'+s.d+'日ごろ</td>'
+    +'<td><span class="season-tag" style="background:'+SEASON_COLOR[s.s]+'">'+s.s+'</span></td>'
+    +'<td>'+s.mean+'</td></tr>').join("")
+    ||'<tr><td colspan="5">見つかりませんでした。別の言葉で探してみてください。</td></tr>';
+  $("listCount").textContent=rows.length+"件";
+  $("tbody").querySelectorAll("tr[data-i]").forEach(tr=>
+    tr.addEventListener("click",()=>select(+tr.dataset.i)));
+}
+$("search").addEventListener("input",renderTable);
+
+/* クイズ */
+let quiz=null;
+function askQuestion(q,onDone){
+  const box=$("quizBox");
+  const choices=shuffle(Math.random,q.choices);
+  box.innerHTML='<p class="quiz-q">'+q.q+'</p><div class="choices">'
+    +choices.map((c,i)=>'<button type="button" data-v="'+c.value+'">'+(i+1)+'. '+c.label+'</button>').join("")
+    +'</div><p class="feedback" aria-live="polite"></p>';
+  const btns=[...box.querySelectorAll(".choices button")];
+  btns.forEach(b=>b.addEventListener("click",()=>{
+    btns.forEach(x=>x.disabled=true);
+    const ok=String(q.answer)===b.dataset.v;
+    b.classList.add(ok?"ok":"ng");
+    if(!ok)btns.forEach(x=>{if(x.dataset.v===String(q.answer))x.classList.add("ok");});
+    const s=SEKKI[q.idx];
+    box.querySelector(".feedback").textContent=(ok?"正解！":"残念。")
+      +" "+s.n+"（"+s.r+"）は"+s.m+"月"+s.d+"日ごろ、"+s.mean+"。";
+    onDone(ok,q);
+  }));
+}
+function recordAnswer(ok,q){
+  const prev=snapshot();
+  state.answered++; if(ok)state.correct++;
+  let newStamp=false;
+  if(ok&&!state.stamps.includes(q.idx)){state.stamps.push(q.idx);newStamp=true;}
+  if(!save(prev)){renderAll();return false;}
+  renderStamps();renderStats();renderDetail();renderTable();
+  if(newStamp)toast("「"+SEKKI[q.idx].n+"」のスタンプを集めました（"+state.stamps.length+"/24）");
+  return true;
+}
+$("quizStart").addEventListener("click",()=>{
+  quiz={n:0,score:0};
+  $("quizStart").disabled=true;$("dailyBtn").disabled=true;
+  nextQ();
+});
+function nextQ(){
+  if(quiz.n>=10){
+    const prev=snapshot();
+    if(quiz.score>state.best)state.best=quiz.score;
+    save(prev);
+    $("quizBox").innerHTML='<p class="quiz-q">おつかれさま。10問中 <b>'+quiz.score+'問</b> 正解でした。</p>';
+    $("quizStart").disabled=false;quiz=null;renderStats();return;
+  }
+  quiz.n++;
+  const q=makeQuestion(Math.random);
+  askQuestion(q,ok=>{
+    if(ok)quiz.score++;
+    recordAnswer(ok,q);
+    const box=$("quizBox");
+    const b=document.createElement("button");
+    b.type="button";b.className="primary";
+    b.textContent=quiz.n>=10?"結果を見る":"次の問題へ（"+quiz.n+"/10）";
+    b.addEventListener("click",nextQ);
+    box.appendChild(b);b.focus();
+  });
+}
+$("dailyBtn").addEventListener("click",()=>{
+  if(state.daily[todayK])return;
+  const rng=mulberry32(hashSeed("sekki-daily-"+todayK));
+  const q=makeQuestion(rng);
+  $("quizStart").disabled=true;$("dailyBtn").disabled=true;
+  askQuestion(q,ok=>{
+    const prev=snapshot();
+    state.daily[todayK]={ok};
+    if(save(prev))recordAnswer(ok,q); else renderAll();
+    $("quizStart").disabled=false;renderStats();
+    toast(ok?"今日の一題、正解！連続"+streakOf(state.daily,today)+"日":"今日の一題は挑戦済み。また明日");
+  });
+});
+
+/* 記録コピー・消去 */
+$("copyBtn").addEventListener("click",async()=>{
+  const text="節気帖の記録: スタンプ "+state.stamps.length+"/24（"+rankFor(state.stamps.length)+"）、"
+    +"クイズ "+state.correct+"/"+state.answered+" 正解、自己ベスト "+state.best+"/10、"
+    +"今日の一題 連続 "+streakOf(state.daily,today)+"日 https://studysaltmuse.github.io/sekki-cho/";
+  try{await navigator.clipboard.writeText(text);toast("記録をコピーしました");}
+  catch(e){toast("コピーできませんでした");}
+});
+let eraseArm=false,eraseTimer=null;
+$("eraseBtn").addEventListener("click",()=>{
+  if(!eraseArm){eraseArm=true;$("eraseBtn").textContent="本当に消す？もう一度押す";
+    eraseTimer=setTimeout(()=>{eraseArm=false;$("eraseBtn").textContent="記録を消す";},4000);return;}
+  clearTimeout(eraseTimer);eraseArm=false;$("eraseBtn").textContent="記録を消す";
+  const prev=snapshot();state=sanitizeState(null,todayK);
+  if(save(prev)){renderAll();toast("記録を消しました");}
+});
+function renderAll(){buildWheel();renderDetail();renderStamps();renderStats();renderTable();}
+renderAll();
+}
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
